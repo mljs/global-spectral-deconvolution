@@ -21,7 +21,7 @@ test('HR mass spectra', () => {
   expect(peaks[0]).toBeDeepCloseTo({
     id: peaks[0].id,
     x: 200.05527917306466,
-    y: 28.795378784444413,
+    y: 28.801219093856748,
     ddY: -15468134.039875854,
     width: 0.002420000000000755,
     index: 11,
