@@ -25,7 +25,7 @@ Preprocessing of the data involves the following parameters
 - `maxCriteria`: search either for maxima or minima. We will invert the data and the results if searching for a minima
 - `noiseLevel`: specifies the noise level. All the peaks below this value (or above in case of maxCriteria=false) are ignored. By default the noiseLevel will be set to the median + 3 x sd. This is a good value when not too many peaks are present in the spectrum.
 - `sgOptions`: Savitzky-Golay filter that is used to smooth the data for the calculation of the derivatives
-- `smoothY`: If this value is true the SG filter is not only applied during the calculation of the derivatives but also on the original data
+- `smoothY`: Also use the SG filter to smooth the intensities used for peak selection.
 
 ### gsd({x:[], y:[]}, options)
 
@@ -54,13 +54,13 @@ Use an absolute threshold based on a fraction of the maximum absolute Y value. W
 
 Peaks are local maximum(true) or minimum(false)
 
-#### smoothY=true [true||false]
+#### smoothY=false [true||false]
 
-Select the peak intensities from a smoothed version of the independent variables?
+Use smoothed intensities for peak selection. When `realTopDetection` is off, reported heights also use those intensities.
 
 #### realTopDetection=false [true||false]
 
-Use a quadratic optimizations with the peak and its 3 closest neighbors to determine the true x,y values of the peak?
+Refine the peak position and height by fitting a quadratic to the unsmoothed log-intensities at a local maximum and its two neighbors. This refinement uses unsmoothed intensities even when `smoothY` is enabled.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 
@@ -94,7 +94,7 @@ const peaks = gsd(data, {
   minMaxRatio: 0.00025, // Threshold to determine if a given peak should be considered as a noise
   realTopDetection: true, // Correction of the x and y coordinates using a quadratic optimizations
   maxCriteria: true, // Are we looking for maxima or minima
-  smoothY: false, // should we smooth the spectra and return smoothed peaks ? Default false.
+  smoothY: false, // Use smoothed intensities for peak selection
   sgOptions: { windowSize: 7, polynomial: 3 }, // Savitzky-Golay smoothing parameters for first and second derivative calculation
   ids: true, // Give each peak a random id. Pass false when you only read the coordinates
 });
