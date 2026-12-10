@@ -4,15 +4,15 @@ import { expect, test } from 'vitest';
 
 import { gsd } from '../gsd.ts';
 
-test('smooth:true', () => {
-  // when smoothY we should take care that the peak is still as the same position but the height will be reduced
+function narrowGaussianSpectrum(): DataXY {
+  // With smoothY the peak positions stay the same, but the heights are reduced.
   // we have here a low resolution spectrum so the impact is big
   const peaks = [
     { x: -0.5, y: 1, width: 0.05 },
     { x: 0.5, y: 1, width: 0.05 },
   ];
 
-  const data: DataXY = generateSpectrum(peaks, {
+  return generateSpectrum(peaks, {
     generator: {
       from: -1,
       to: 1,
@@ -22,8 +22,10 @@ test('smooth:true', () => {
       factor: 6,
     },
   });
+}
 
-  const peakList = gsd(data, {
+test('smooth:true', () => {
+  const peakList = gsd(narrowGaussianSpectrum(), {
     smoothY: true,
   });
 
@@ -54,3 +56,24 @@ test('smooth:true', () => {
     },
   ]);
 });
+
+test.each([true, false])(
+  'real top uses unsmoothed intensities with smoothY and maxCriteria=%s',
+  (maxCriteria) => {
+    const { x, y } = narrowGaussianSpectrum();
+    const intensities = Array.from(y, (value) =>
+      maxCriteria ? value : -value,
+    );
+    const peaks = gsd(
+      { x, y: intensities },
+      { smoothY: true, realTopDetection: true, maxCriteria },
+    );
+
+    expect(peaks.map((peak) => peak.index)).toStrictEqual([25, 75]);
+
+    for (const { index, x: peakX, y: peakY } of peaks) {
+      expect(peakX).toBeCloseTo(x[index], 12);
+      expect(peakY).toBeCloseTo(intensities[index], 12);
+    }
+  },
+);

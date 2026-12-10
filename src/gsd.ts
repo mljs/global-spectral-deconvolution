@@ -27,7 +27,8 @@ export interface GSDOptions {
    */
   sgOptions?: SGGOptions;
   /**
-   * Select the peak intensities from a smoothed version of the independent variables
+   * Use smoothed intensities for peak selection. With `realTopDetection`,
+   * apex refinement uses the unsmoothed intensities.
    * @default false
    */
   smoothY?: boolean;
@@ -56,7 +57,8 @@ export interface GSDOptions {
    */
   maxAbsoluteRatio?: number;
   /**
-   * Use a quadratic optimizations with the peak and its 3 closest neighbors
+   * Refine the peak apex by quadratic interpolation of unsmoothed
+   * log-intensities at a local maximum and its two neighbors.
    * @default false
    */
   realTopDetection?: boolean;
@@ -177,7 +179,7 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
   }
 
   if (realTopDetection) {
-    optimizeTop({ x, y: yData }, peaks);
+    optimizeTop({ x, y }, peaks);
   }
 
   for (const peak of peaks) {

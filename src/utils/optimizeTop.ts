@@ -1,8 +1,8 @@
 import type { DataXY } from 'cheminfo-types';
 
 /**
- * Refine the `x` and `y` coordinates of each peak by running a quadratic
- * interpolation over the peak and its 3 closest neighbors.
+ * Refine the `x` and `y` coordinates of each peak by fitting a quadratic
+ * to the log-intensities of a local maximum and its two neighbors.
  * The correction is performed in place.
  * @param data - Object with `x` and `y` arrays.
  * @param peaks - Peaks to refine (mutated in place).
@@ -53,9 +53,8 @@ export function optimizeTop(
       const xCurrent: number = x[currentIndex];
       const xPrevious: number = x[currentIndex - 1];
       peak.x = xCurrent + (xCurrent - xPrevious) * p;
-      peak.y =
-        y[currentIndex] -
-        0.25 * (y[currentIndex - 1] - y[currentIndex + 1]) * p;
+      const logHeight = beta - 0.25 * (alpha - gamma) * p;
+      peak.y = 10 ** logHeight;
     }
   }
 }
