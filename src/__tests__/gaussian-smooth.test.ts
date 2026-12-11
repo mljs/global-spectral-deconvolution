@@ -77,3 +77,108 @@ test.each([true, false])(
     }
   },
 );
+
+test.each([true, false])(
+  'real top fits original samples below the noise floor with maxCriteria=%s',
+  (maxCriteria) => {
+    const sign = maxCriteria ? 1 : -1;
+    const x = Array.from({ length: 101 }, (_, i) => (i - 50) / 50);
+    const y = x.map(
+      (value) => sign * Math.exp(-4 * Math.LN2 * ((value - 0.006) / 0.05) ** 2),
+    );
+    const data = { x, y };
+    const original = { x: x.slice(), y: y.slice() };
+    const options = { smoothY: true, noiseLevel: sign * 0.6, maxCriteria };
+
+    const detected = gsd(data, { ...options, realTopDetection: false });
+
+    expect(data).toStrictEqual(original);
+    expect(detected).toStrictEqual([
+      {
+        id: detected[0]?.id,
+        index: 50,
+        x: 0,
+        y: expect.closeTo(sign * 0.7400039398754764, 12),
+        width: 0.08,
+        ddY: expect.closeTo(-sign * 57.878566110929604, 12),
+        inflectionPoints: {
+          from: { x: -0.04, index: 48 },
+          to: { x: 0.04, index: 52 },
+        },
+      },
+    ]);
+
+    const refined = gsd(data, { ...options, realTopDetection: true });
+
+    expect(data).toStrictEqual(original);
+    expect(refined).toStrictEqual([
+      {
+        ...detected[0],
+        id: refined[0]?.id,
+        x: expect.closeTo(0.006, 12),
+        y: expect.closeTo(sign, 12),
+      },
+    ]);
+
+    const quadratic = gsd(data, {
+      ...options,
+      realTopDetection: true,
+      realTopHeightFit: 'quadratic',
+    });
+
+    expect(quadratic).toStrictEqual([{ ...refined[0], id: quadratic[0]?.id }]);
+
+    const disabled = gsd(data, {
+      ...options,
+      realTopDetection: false,
+      realTopHeightFit: 'lorentzian',
+    });
+
+    expect(disabled).toStrictEqual([{ ...detected[0], id: disabled[0]?.id }]);
+    expect(data).toStrictEqual(original);
+  },
+);
+
+test.each(
+  [true, false].flatMap((maxCriteria) => [
+    { maxCriteria, center: 0, correctedX: 0, expectedHeight: 2, precision: 4 },
+    {
+      maxCriteria,
+      center: 0.008,
+      correctedX: 0.007337764187037518,
+      // At the corrected, off-grid x, the least-squares height differs from
+      // both the quadratic estimate and the true (free-center) height.
+      expectedHeight: 1.9935,
+      precision: 3,
+    },
+  ]),
+)(
+  'Lorentzian real top fits raw height with maxCriteria=$maxCriteria and center=$center',
+  ({ maxCriteria, center, correctedX, expectedHeight, precision }) => {
+    const sign = maxCriteria ? 1 : -1;
+    const height = 2;
+    const fwhm = 0.05;
+    const x = Array.from({ length: 101 }, (_, i) => (i - 50) / 50);
+    const y = x.map(
+      (value) => (sign * height) / (1 + ((2 * (value - center)) / fwhm) ** 2),
+    );
+    const data = { x, y };
+    const original = { x: x.slice(), y: y.slice() };
+    const options = {
+      smoothY: true,
+      noiseLevel: sign * 0.6 * height,
+      maxCriteria,
+      realTopDetection: true,
+    };
+    const quadratic = gsd(data, options);
+    const fitted = gsd(data, { ...options, realTopHeightFit: 'lorentzian' });
+
+    expect(quadratic[0]?.x).toBeCloseTo(correctedX, 12);
+    expect(x.includes(quadratic[0]?.x)).toBe(center === 0);
+    expect(fitted[0]?.y).toBeCloseTo(sign * expectedHeight, precision);
+    expect(fitted).toStrictEqual([
+      { ...quadratic[0], id: fitted[0]?.id, y: fitted[0]?.y },
+    ]);
+    expect(data).toStrictEqual(original);
+  },
+);

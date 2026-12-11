@@ -60,7 +60,11 @@ Use smoothed intensities for peak selection. When `realTopDetection` is off, rep
 
 #### realTopDetection=false [true||false]
 
-Refine the peak position and height by fitting a quadratic to the unsmoothed log-intensities at a local maximum and its two neighbors. This refinement uses unsmoothed intensities even when `smoothY` is enabled.
+Fit the peak apex using the original samples, without smoothing or noise clipping.
+
+#### realTopHeightFit='quadratic'
+
+With `realTopDetection`, set to `'lorentzian'` to fit height and FWHM with the corrected `x` fixed. Only the fitted height is reported; if the fit fails, the quadratic height is kept.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 

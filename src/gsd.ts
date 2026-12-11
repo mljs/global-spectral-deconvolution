@@ -27,8 +27,7 @@ export interface GSDOptions {
    */
   sgOptions?: SGGOptions;
   /**
-   * Use smoothed intensities for peak selection. With `realTopDetection`,
-   * apex refinement uses the unsmoothed intensities.
+   * Use smoothed intensities for peak selection.
    * @default false
    */
   smoothY?: boolean;
@@ -57,11 +56,16 @@ export interface GSDOptions {
    */
   maxAbsoluteRatio?: number;
   /**
-   * Refine the peak apex by quadratic interpolation of unsmoothed
-   * log-intensities at a local maximum and its two neighbors.
+   * Fit the peak apex using the original samples, without smoothing or noise
+   * clipping.
    * @default false
    */
   realTopDetection?: boolean;
+  /**
+   * Height fit when `realTopDetection` is enabled; leaves `x` and width unchanged.
+   * @default 'quadratic'
+   */
+  realTopHeightFit?: 'quadratic' | 'lorentzian';
   /**
    * Algorithm used for peak detection:
    * - 'first': Uses the first derivative to detect peaks, detecting only
@@ -94,6 +98,7 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
     maxAbsoluteRatio = 0,
     minMaxRatio = 0.00025,
     realTopDetection = false,
+    realTopHeightFit = 'quadratic',
     peakDetectionAlgorithm = 'second',
   } = options;
   if (maxAbsoluteRatio < 0 || maxAbsoluteRatio > 1) {
@@ -179,7 +184,7 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
   }
 
   if (realTopDetection) {
-    optimizeTop({ x, y }, peaks);
+    optimizeTop(data, peaks, maxCriteria, realTopHeightFit === 'lorentzian');
   }
 
   for (const peak of peaks) {
