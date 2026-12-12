@@ -64,7 +64,7 @@ Fit the peak apex using the original samples, without smoothing or noise clippin
 
 #### realTopHeightFit='quadratic'
 
-With `realTopDetection`, set to `'lorentzian'` to fit height and FWHM with the corrected `x` fixed. Only the fitted height is reported; if the fit fails, the quadratic height is kept.
+With `realTopDetection`, both modes use log-quadratic interpolation for `x`. The default `'quadratic'` mode estimates height by non-iterative reciprocal Lorentzian regression. The opt-in `'lorentzian'` mode uses an iterative fixed-center fit. Neither changes the reported width, and both fall back to the log-quadratic height if their fit is unsuitable.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 
@@ -96,7 +96,7 @@ const data = new IsotopicDistribution('C').getGaussian();
 
 const peaks = gsd(data, {
   minMaxRatio: 0.00025, // Threshold to determine if a given peak should be considered as a noise
-  realTopDetection: true, // Correction of the x and y coordinates using a quadratic optimizations
+  realTopDetection: true, // Refine the peak position and height using the original samples
   maxCriteria: true, // Are we looking for maxima or minima
   smoothY: false, // Use smoothed intensities for peak selection
   sgOptions: { windowSize: 7, polynomial: 3 }, // Savitzky-Golay smoothing parameters for first and second derivative calculation

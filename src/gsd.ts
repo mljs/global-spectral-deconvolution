@@ -62,7 +62,9 @@ export interface GSDOptions {
    */
   realTopDetection?: boolean;
   /**
-   * Height fit when `realTopDetection` is enabled; leaves `x` and width unchanged.
+   * With `realTopDetection`, both modes use log-quadratic interpolation for `x`.
+   * The legacy `'quadratic'` mode estimates height by reciprocal Lorentzian
+   * regression; `'lorentzian'` uses an iterative fit. Neither changes width.
    * @default 'quadratic'
    */
   realTopHeightFit?: 'quadratic' | 'lorentzian';

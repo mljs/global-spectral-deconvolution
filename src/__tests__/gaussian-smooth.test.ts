@@ -141,20 +141,35 @@ test.each([true, false])(
 
 test.each(
   [true, false].flatMap((maxCriteria) => [
-    { maxCriteria, center: 0, correctedX: 0, expectedHeight: 2, precision: 4 },
+    {
+      maxCriteria,
+      center: 0,
+      correctedX: 0,
+      reciprocalHeight: 2,
+      lmHeight: 2,
+      lmPrecision: 4,
+    },
     {
       maxCriteria,
       center: 0.008,
       correctedX: 0.007337764187037518,
-      // At the corrected, off-grid x, the least-squares height differs from
-      // both the quadratic estimate and the true (free-center) height.
-      expectedHeight: 1.9935,
-      precision: 3,
+      // At the corrected, off-grid x, the fits minimize errors on different
+      // scales, so neither exactly recovers the true (free-center) height.
+      reciprocalHeight: 2.040999734186565,
+      lmHeight: 1.9935,
+      lmPrecision: 3,
     },
   ]),
 )(
-  'Lorentzian real top fits raw height with maxCriteria=$maxCriteria and center=$center',
-  ({ maxCriteria, center, correctedX, expectedHeight, precision }) => {
+  'real top fits raw Lorentzian height with maxCriteria=$maxCriteria and center=$center',
+  ({
+    maxCriteria,
+    center,
+    correctedX,
+    reciprocalHeight,
+    lmHeight,
+    lmPrecision,
+  }) => {
     const sign = maxCriteria ? 1 : -1;
     const height = 2;
     const fwhm = 0.05;
@@ -170,14 +185,25 @@ test.each(
       maxCriteria,
       realTopDetection: true,
     };
-    const quadratic = gsd(data, options);
+    const detected = gsd(data, { ...options, realTopDetection: false });
+    const refined = gsd(data, options);
     const fitted = gsd(data, { ...options, realTopHeightFit: 'lorentzian' });
 
-    expect(quadratic[0]?.x).toBeCloseTo(correctedX, 12);
-    expect(x.includes(quadratic[0]?.x)).toBe(center === 0);
-    expect(fitted[0]?.y).toBeCloseTo(sign * expectedHeight, precision);
+    expect(refined).toStrictEqual([
+      {
+        ...detected[0],
+        id: refined[0]?.id,
+        x: expect.closeTo(correctedX, 12),
+        y: expect.closeTo(sign * reciprocalHeight, 10),
+      },
+    ]);
+    expect(x.includes(refined[0]?.x)).toBe(center === 0);
     expect(fitted).toStrictEqual([
-      { ...quadratic[0], id: fitted[0]?.id, y: fitted[0]?.y },
+      {
+        ...refined[0],
+        id: fitted[0]?.id,
+        y: expect.closeTo(sign * lmHeight, lmPrecision),
+      },
     ]);
     expect(data).toStrictEqual(original);
   },
