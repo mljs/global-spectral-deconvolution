@@ -20,6 +20,10 @@ or later, where `require()` of a synchronous ES module is supported.
 
 `gsd` is using an algorithm that is searching for inflection points to determine the position and width of peaks. The width is defined as the distance between the 2 inflection points. Depending the shape of the peak this width may differ from 'fwhm' (Full Width Half Maximum).
 
+Peak detection is designed for uniformly sampled spectra, as is typical in NMR.
+Local apex refinement uses the actual sample spacing, but that does not guarantee
+reliable peak detection across a nonuniform spectrum.
+
 Preprocessing of the data involves the following parameters
 
 - `maxCriteria`: search either for maxima or minima. We will invert the data and the results if searching for a minima
@@ -56,15 +60,15 @@ Peaks are local maximum(true) or minimum(false)
 
 #### smoothY=false [true||false]
 
-Use smoothed intensities for peak selection. When `realTopDetection` is off, reported heights also use those intensities.
+Use smoothed intensities for peak selection. If both `realTopDetection` and `refineByFit` are off, reported heights also use those intensities.
 
 #### realTopDetection=false [true||false]
 
-Fit the peak apex using the original samples, without smoothing or noise clipping.
+Refine peak positions and heights by log-quadratic interpolation of three original samples, using their actual `x` coordinates without smoothing or noise clipping. If the detected sample is already a local extremum, refine that extremum rather than switching to a nearby one.
 
-#### realTopHeightFit='quadratic'
+#### refineByFit=false [true||false]
 
-With `realTopDetection`, both modes use log-quadratic interpolation for `x`. The default `'quadratic'` mode estimates height by non-iterative reciprocal Lorentzian regression. The opt-in `'lorentzian'` mode uses an iterative fixed-center fit. Neither changes the reported width, and both fall back to the log-quadratic height if their fit is unsuitable.
+Enable apex refinement and fit the height at the interpolated position with a fixed-center Lorentzian. If the fit fails, keep the interpolated height. Neither option changes the peak width.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 

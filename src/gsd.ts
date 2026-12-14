@@ -56,18 +56,17 @@ export interface GSDOptions {
    */
   maxAbsoluteRatio?: number;
   /**
-   * Fit the peak apex using the original samples, without smoothing or noise
-   * clipping.
+   * Refine the apex by log-quadratic interpolation at the original samples'
+   * `x` coordinates, without smoothing or noise clipping.
    * @default false
    */
   realTopDetection?: boolean;
   /**
-   * With `realTopDetection`, both modes use log-quadratic interpolation for `x`.
-   * The legacy `'quadratic'` mode estimates height by reciprocal Lorentzian
-   * regression; `'lorentzian'` uses an iterative fit. Neither changes width.
-   * @default 'quadratic'
+   * Refine the apex and fit its height with a fixed-center Lorentzian.
+   * Keep the interpolated height if the fit fails.
+   * @default false
    */
-  realTopHeightFit?: 'quadratic' | 'lorentzian';
+  refineByFit?: boolean;
   /**
    * Algorithm used for peak detection:
    * - 'first': Uses the first derivative to detect peaks, detecting only
@@ -83,7 +82,9 @@ export interface GSDOptions {
 export type GSDPeakID = MakeMandatory<GSDPeak, 'id'>;
 
 /**
- * Global spectra deconvolution.
+ * Global spectra deconvolution. Peak detection is designed for uniformly
+ * sampled spectra, as is typical in NMR. Using actual sample spacing for local
+ * apex refinement does not guarantee reliable detection on nonuniform spectra.
  * @param data - Object with `x` and `y` arrays. `x` must be monotone increasing.
  * @param options - Peak detection options.
  * @returns The detected peaks, sorted by ascending `x`.
@@ -100,7 +101,7 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
     maxAbsoluteRatio = 0,
     minMaxRatio = 0.00025,
     realTopDetection = false,
-    realTopHeightFit = 'quadratic',
+    refineByFit = false,
     peakDetectionAlgorithm = 'second',
   } = options;
   if (maxAbsoluteRatio < 0 || maxAbsoluteRatio > 1) {
@@ -185,8 +186,8 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
     peaks = autoAlgorithm(peakData);
   }
 
-  if (realTopDetection) {
-    optimizeTop(data, peaks, maxCriteria, realTopHeightFit === 'lorentzian');
+  if (realTopDetection || refineByFit) {
+    optimizeTop(data, peaks, maxCriteria, { refineByFit });
   }
 
   for (const peak of peaks) {

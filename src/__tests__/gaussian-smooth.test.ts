@@ -78,8 +78,44 @@ test.each([true, false])(
   },
 );
 
+test('real top keeps the detected raw maximum over a nearby shoulder', () => {
+  const y = [0, 0, 0, 1, 3, 2, 10, 2, 1, 0, 0, 0, 0];
+  const x = y.map((_, i) => i);
+  const data = { x, y };
+  const original = { x: x.slice(), y: y.slice() };
+  const options = { smoothY: true, noiseLevel: 0 };
+  const detected = gsd(data, options);
+  const refined = gsd(data, { ...options, realTopDetection: true });
+
+  expect(detected.map((peak) => peak.index)).toStrictEqual([6]);
+  expect(refined).toStrictEqual([
+    { ...detected[0], id: refined[0]?.id, x: 6, y: expect.closeTo(10, 12) },
+  ]);
+  expect(data).toStrictEqual(original);
+});
+
+test('real top uses the adjacent x coordinates for a nonuniform Gaussian', () => {
+  const x = [-6, -5, -4, -3, -2, -1, 0, 1.5, 2, 3, 4, 5, 6];
+  const y = x.map((value) => 10 * Math.exp(-(value ** 2) / 2));
+  const data = { x, y };
+  const original = { x: x.slice(), y: y.slice() };
+  const detected = gsd(data, { noiseLevel: 0 });
+  const refined = gsd(data, { noiseLevel: 0, realTopDetection: true });
+
+  expect(detected.map((peak) => peak.index)).toStrictEqual([6]);
+  expect(refined).toStrictEqual([
+    {
+      ...detected[0],
+      id: refined[0]?.id,
+      x: expect.closeTo(0, 12),
+      y: expect.closeTo(10, 12),
+    },
+  ]);
+  expect(data).toStrictEqual(original);
+});
+
 test.each([true, false])(
-  'real top fits original samples below the noise floor with maxCriteria=%s',
+  'real top interpolates original samples below the noise floor with maxCriteria=%s',
   (maxCriteria) => {
     const sign = maxCriteria ? 1 : -1;
     const x = Array.from({ length: 101 }, (_, i) => (i - 50) / 50);
@@ -123,7 +159,7 @@ test.each([true, false])(
     const quadratic = gsd(data, {
       ...options,
       realTopDetection: true,
-      realTopHeightFit: 'quadratic',
+      refineByFit: false,
     });
 
     expect(quadratic).toStrictEqual([{ ...refined[0], id: quadratic[0]?.id }]);
@@ -131,7 +167,7 @@ test.each([true, false])(
     const disabled = gsd(data, {
       ...options,
       realTopDetection: false,
-      realTopHeightFit: 'lorentzian',
+      refineByFit: false,
     });
 
     expect(disabled).toStrictEqual([{ ...detected[0], id: disabled[0]?.id }]);
@@ -145,7 +181,7 @@ test.each(
       maxCriteria,
       center: 0,
       correctedX: 0,
-      reciprocalHeight: 2,
+      interpolatedHeight: 2,
       lmHeight: 2,
       lmPrecision: 4,
     },
@@ -153,20 +189,18 @@ test.each(
       maxCriteria,
       center: 0.008,
       correctedX: 0.007337764187037518,
-      // At the corrected, off-grid x, the fits minimize errors on different
-      // scales, so neither exactly recovers the true (free-center) height.
-      reciprocalHeight: 2.040999734186565,
+      interpolatedHeight: 1.9178396063458394,
       lmHeight: 1.9935,
       lmPrecision: 3,
     },
   ]),
 )(
-  'real top fits raw Lorentzian height with maxCriteria=$maxCriteria and center=$center',
+  'real top optionally fits raw Lorentzian height with maxCriteria=$maxCriteria and center=$center',
   ({
     maxCriteria,
     center,
     correctedX,
-    reciprocalHeight,
+    interpolatedHeight,
     lmHeight,
     lmPrecision,
   }) => {
@@ -183,18 +217,22 @@ test.each(
       smoothY: true,
       noiseLevel: sign * 0.6 * height,
       maxCriteria,
-      realTopDetection: true,
     };
-    const detected = gsd(data, { ...options, realTopDetection: false });
-    const refined = gsd(data, options);
-    const fitted = gsd(data, { ...options, realTopHeightFit: 'lorentzian' });
+    const detected = gsd(data, options);
+    const refined = gsd(data, { ...options, realTopDetection: true });
+    const fitted = gsd(data, {
+      ...options,
+      realTopDetection: true,
+      refineByFit: true,
+    });
+    const fitOnly = gsd(data, { ...options, refineByFit: true });
 
     expect(refined).toStrictEqual([
       {
         ...detected[0],
         id: refined[0]?.id,
         x: expect.closeTo(correctedX, 12),
-        y: expect.closeTo(sign * reciprocalHeight, 10),
+        y: expect.closeTo(sign * interpolatedHeight, 10),
       },
     ]);
     expect(x.includes(refined[0]?.x)).toBe(center === 0);
@@ -205,6 +243,7 @@ test.each(
         y: expect.closeTo(sign * lmHeight, lmPrecision),
       },
     ]);
+    expect(fitOnly).toStrictEqual([{ ...fitted[0], id: fitOnly[0]?.id }]);
     expect(data).toStrictEqual(original);
   },
 );
