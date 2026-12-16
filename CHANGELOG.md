@@ -1,5 +1,14 @@
 # Changelog
 
+## [14.3.1](https://github.com/mljs/global-spectral-deconvolution/compare/v14.3.0...v14.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **optimizetop:** compute y from the same log parabola as x ([#173](https://github.com/mljs/global-spectral-deconvolution/issues/173)) ([ac429f8](https://github.com/mljs/global-spectral-deconvolution/commit/ac429f814caf2c03e0792b6ae1c6478172f70bae))
+* **optimizetop:** keep the detected point when it is a local maximum ([d792a8d](https://github.com/mljs/global-spectral-deconvolution/commit/d792a8d16e061ef9f6b486c89d9ce58645f343db))
+* **optimizetop:** refine tops below zero, like IR transmittance minima ([37dbe0e](https://github.com/mljs/global-spectral-deconvolution/commit/37dbe0e614e62fcb442977f18412d1ef6f36f9f2))
+
 ## [14.3.0](https://github.com/mljs/global-spectral-deconvolution/compare/v14.2.2...v14.3.0) (2026-09-14)
 
 
