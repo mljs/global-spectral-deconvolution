@@ -1,5 +1,12 @@
 # Changelog
 
+## [14.3.2](https://github.com/mljs/global-spectral-deconvolution/compare/v14.3.1...v14.3.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **optimizetop:** put the top of 3 or more equal points in their middle ([#177](https://github.com/mljs/global-spectral-deconvolution/issues/177)) ([94a25af](https://github.com/mljs/global-spectral-deconvolution/commit/94a25afbaca5263277d062a8ab1a43312d9fc446))
+
 ## [14.3.1](https://github.com/mljs/global-spectral-deconvolution/compare/v14.3.0...v14.3.1) (2026-12-16)
 
 
