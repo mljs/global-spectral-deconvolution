@@ -1,9 +1,12 @@
-import type { DataXY } from 'cheminfo-types';
+import type { DataXY, NumberArray } from 'cheminfo-types';
 
 /**
- * Refine the `x` and `y` coordinates of each peak by running a quadratic
- * interpolation over the peak and its 3 closest neighbors.
- * The correction is performed in place.
+ * Refines the `x` and `y` coordinates of each peak, in place.
+ *
+ * - A detected point that is a local maximum stays the top.
+ * - Otherwise, the top moves to a local maximum up to 2 points away.
+ * - A quadratic interpolation of the log intensities of the top and its
+ *   2 neighbors refines `x` and `y`.
  * @param data - Object with `x` and `y` arrays.
  * @param peaks - Peaks to refine (mutated in place).
  */
@@ -14,29 +17,7 @@ export function optimizeTop(
   const { x, y } = data;
 
   for (const peak of peaks) {
-    let currentIndex = peak.index;
-    // The detected peak could be moved 1 or 2 units to left or right.
-    if (
-      y[currentIndex - 1] >= y[currentIndex - 2] &&
-      y[currentIndex - 1] >= y[currentIndex]
-    ) {
-      currentIndex--;
-    } else if (
-      y[currentIndex + 1] >= y[currentIndex] &&
-      y[currentIndex + 1] >= y[currentIndex + 2]
-    ) {
-      currentIndex++;
-    } else if (
-      y[currentIndex - 2] >= y[currentIndex - 3] &&
-      y[currentIndex - 2] >= y[currentIndex - 1]
-    ) {
-      currentIndex -= 2;
-    } else if (
-      y[currentIndex + 2] >= y[currentIndex + 1] &&
-      y[currentIndex + 2] >= y[currentIndex + 3]
-    ) {
-      currentIndex += 2;
-    }
+    const currentIndex = getTopIndex(y, peak.index);
     // Quadratic interpolation on log-intensities to refine the peak top.
     if (
       y[currentIndex - 1] > 0 &&
@@ -58,4 +39,27 @@ export function optimizeTop(
         0.25 * (y[currentIndex - 1] - y[currentIndex + 1]) * p;
     }
   }
+}
+
+function getTopIndex(y: NumberArray, index: number): number {
+  if (
+    y[index] >= y[index - 1] &&
+    y[index] >= y[index + 1] &&
+    (y[index] > y[index - 1] || y[index] > y[index + 1])
+  ) {
+    return index;
+  }
+  if (y[index - 1] >= y[index - 2] && y[index - 1] >= y[index]) {
+    return index - 1;
+  }
+  if (y[index + 1] >= y[index] && y[index + 1] >= y[index + 2]) {
+    return index + 1;
+  }
+  if (y[index - 2] >= y[index - 3] && y[index - 2] >= y[index - 1]) {
+    return index - 2;
+  }
+  if (y[index + 2] >= y[index + 1] && y[index + 2] >= y[index + 3]) {
+    return index + 2;
+  }
+  return index;
 }
