@@ -164,6 +164,48 @@ test('negative peaks with maxCriteria true', () => {
   expect(peakList).toHaveLength(0);
 });
 
+test('negative peaks with realTopDetection', () => {
+  const shape = generateSpectrum([{ x: 0.013, y: 1, width: 0.1 }], {
+    generator: { from: -1, to: 1, nbPoints: 101 },
+  });
+  const negative = new Float64Array(shape.y.length);
+  for (let i = 0; i < shape.y.length; i++) {
+    negative[i] = -10 * shape.y[i];
+  }
+
+  const peakList = gsd(
+    { x: shape.x, y: negative },
+    { maxCriteria: false, realTopDetection: true },
+  );
+
+  // A negative peak returns to zero: the log parabola is exact.
+  expect(peakList).toHaveLength(1);
+  expect(peakList[0].index).toBe(51);
+  expect(peakList[0].x).toBeCloseTo(0.013, 10);
+  expect(peakList[0].y).toBeCloseTo(-10, 10);
+});
+
+test('minima of positive data with realTopDetection', () => {
+  const dip = generateSpectrum([{ x: 0.013, y: 1, width: 0.1 }], {
+    generator: { from: -1, to: 1, nbPoints: 101 },
+  });
+  const transmittance = new Float64Array(dip.y.length);
+  for (let i = 0; i < dip.y.length; i++) {
+    transmittance[i] = 100 - 60 * dip.y[i];
+  }
+
+  const peakList = gsd(
+    { x: dip.x, y: transmittance },
+    { maxCriteria: false, realTopDetection: true },
+  );
+
+  // The dip is at x 0.013 and y 40; its closest point is at 0.02 and 40.59.
+  expect(peakList).toHaveLength(1);
+  expect(peakList[0].index).toBe(51);
+  expect(peakList[0].x).toBeCloseTo(0.01333208233624934, 10);
+  expect(peakList[0].y).toBeCloseTo(40.125709687989925, 10);
+});
+
 function addMissingID(peaks: GSDPeakID[], expected: GSDPeak[]) {
   for (let i = 0; i < expected.length; i++) {
     expected[i].id = peaks[i].id;
