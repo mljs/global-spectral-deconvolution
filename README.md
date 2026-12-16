@@ -60,7 +60,7 @@ Select the peak intensities from a smoothed version of the independent variables
 
 #### realTopDetection=false [true||false]
 
-Use a quadratic optimizations with the peak and its 3 closest neighbors to determine the true x,y values of the peak?
+Refine the x and y values of each peak with a parabola (quadratic interpolation) through the log intensities of its top and its 2 neighbors. The refinement is exact for a Gaussian peak sampled at equal x steps.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 
@@ -92,7 +92,7 @@ const data = new IsotopicDistribution('C').getGaussian();
 
 const peaks = gsd(data, {
   minMaxRatio: 0.00025, // Threshold to determine if a given peak should be considered as a noise
-  realTopDetection: true, // Correction of the x and y coordinates using a quadratic optimizations
+  realTopDetection: true, // Refine x and y with a parabola (quadratic interpolation) through the log intensities of the top
   maxCriteria: true, // Are we looking for maxima or minima
   smoothY: false, // should we smooth the spectra and return smoothed peaks ? Default false.
   sgOptions: { windowSize: 7, polynomial: 3 }, // Savitzky-Golay smoothing parameters for first and second derivative calculation
