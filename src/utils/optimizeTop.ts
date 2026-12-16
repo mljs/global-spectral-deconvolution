@@ -5,8 +5,9 @@ import type { DataXY, NumberArray } from 'cheminfo-types';
  *
  * - A detected point that is a local maximum stays the top.
  * - Otherwise, the top moves to a local maximum up to 2 points away.
- * - A quadratic interpolation of the log intensities of the top and its
- *   2 neighbors refines `x` and `y`.
+ * - A parabola (quadratic interpolation) through the log intensities of the
+ *   top and its 2 neighbors refines `x` and `y`.
+ *   It is exact for a Gaussian peak sampled at equal x steps.
  * @param data - Object with `x` and `y` arrays.
  * @param peaks - Peaks to refine (mutated in place).
  */
@@ -34,9 +35,7 @@ export function optimizeTop(
       const xCurrent: number = x[currentIndex];
       const xPrevious: number = x[currentIndex - 1];
       peak.x = xCurrent + (xCurrent - xPrevious) * p;
-      peak.y =
-        y[currentIndex] -
-        0.25 * (y[currentIndex - 1] - y[currentIndex + 1]) * p;
+      peak.y = y[currentIndex] * 10 ** (-0.25 * (alpha - gamma) * p);
     }
   }
 }

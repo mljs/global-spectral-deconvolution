@@ -56,7 +56,9 @@ export interface GSDOptions {
    */
   maxAbsoluteRatio?: number;
   /**
-   * Use a quadratic optimizations with the peak and its 3 closest neighbors
+   * Refines `x` and `y` of each peak with a parabola (quadratic
+   * interpolation) through the log intensities of its top and 2 neighbors.
+   * It is exact for a Gaussian peak sampled at equal x steps.
    * @default false
    */
   realTopDetection?: boolean;
