@@ -11,6 +11,8 @@ import type { DataXY, NumberArray } from 'cheminfo-types';
  *   steps.
  * - The log is taken of the absolute intensities, so the 3 points must be on
  *   the same side of zero. Otherwise the top is not refined.
+ * - A flat top of 3 or more equal points (clipped or low-count data) cannot
+ *   come from a Gaussian. Its middle is the top, and `y` is not changed.
  * @param data - Object with `x` and `y` arrays.
  * @param peaks - Peaks to refine (mutated in place).
  */
@@ -22,6 +24,12 @@ export function optimizeTop(
 
   for (const peak of peaks) {
     const currentIndex = getTopIndex(y, peak.index);
+    const flatTop = getFlatTop(y, currentIndex);
+    if (flatTop) {
+      peak.x = (x[flatTop.from] + x[flatTop.to]) / 2;
+      peak.y = y[currentIndex];
+      continue;
+    }
     const previous = y[currentIndex - 1];
     const current = y[currentIndex];
     const next = y[currentIndex + 1];
@@ -70,4 +78,26 @@ function getTopIndex(y: NumberArray, index: number): number {
     return index + 2;
   }
   return index;
+}
+
+/**
+ * Finds the flat top around `index`: 3 or more equal points, higher than the
+ * points on each side.
+ * @param y - Intensities.
+ * @param index - A point of the top.
+ * @returns The first and last index of the flat top, or `undefined`.
+ */
+function getFlatTop(
+  y: NumberArray,
+  index: number,
+): { from: number; to: number } | undefined {
+  const value = y[index];
+  let from = index;
+  while (from > 0 && y[from - 1] === value) from--;
+  let to = index;
+  while (to < y.length - 1 && y[to + 1] === value) to++;
+  if (to - from < 2) return undefined;
+  if (from > 0 && y[from - 1] > value) return undefined;
+  if (to < y.length - 1 && y[to + 1] > value) return undefined;
+  return { from, to };
 }
