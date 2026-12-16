@@ -58,7 +58,10 @@ export interface GSDOptions {
   /**
    * Refines `x` and `y` of each peak with a parabola (quadratic
    * interpolation) through the log intensities of its top and 2 neighbors.
-   * It is exact for a Gaussian peak sampled at equal x steps.
+   * It is exact for a Gaussian peak on a zero baseline, sampled at equal x
+   * steps.
+   * The log is taken of the absolute intensities, so the 3 points must be on
+   * the same side of zero. Otherwise the top is not refined.
    * @default false
    */
   realTopDetection?: boolean;

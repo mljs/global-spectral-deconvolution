@@ -7,7 +7,10 @@ import type { DataXY, NumberArray } from 'cheminfo-types';
  * - Otherwise, the top moves to a local maximum up to 2 points away.
  * - A parabola (quadratic interpolation) through the log intensities of the
  *   top and its 2 neighbors refines `x` and `y`.
- *   It is exact for a Gaussian peak sampled at equal x steps.
+ *   It is exact for a Gaussian peak on a zero baseline, sampled at equal x
+ *   steps.
+ * - The log is taken of the absolute intensities, so the 3 points must be on
+ *   the same side of zero. Otherwise the top is not refined.
  * @param data - Object with `x` and `y` arrays.
  * @param peaks - Peaks to refine (mutated in place).
  */
@@ -19,23 +22,29 @@ export function optimizeTop(
 
   for (const peak of peaks) {
     const currentIndex = getTopIndex(y, peak.index);
+    const previous = y[currentIndex - 1];
+    const current = y[currentIndex];
+    const next = y[currentIndex + 1];
+    const sameSign =
+      (previous > 0 && current > 0 && next > 0) ||
+      (previous < 0 && current < 0 && next < 0);
     // Quadratic interpolation on log-intensities to refine the peak top.
     if (
-      y[currentIndex - 1] > 0 &&
-      y[currentIndex + 1] > 0 &&
-      y[currentIndex] >= y[currentIndex - 1] &&
-      y[currentIndex] >= y[currentIndex + 1] &&
-      (y[currentIndex] !== y[currentIndex - 1] ||
-        y[currentIndex] !== y[currentIndex + 1])
+      sameSign &&
+      current >= previous &&
+      current >= next &&
+      (current !== previous || current !== next)
     ) {
-      const alpha = Math.log10(y[currentIndex - 1]);
-      const beta = Math.log10(y[currentIndex]);
-      const gamma = Math.log10(y[currentIndex + 1]);
+      // Below zero, the parabola goes through log(-y).
+      const alpha = Math.log10(Math.abs(previous));
+      const beta = Math.log10(Math.abs(current));
+      const gamma = Math.log10(Math.abs(next));
       const p = (0.5 * (alpha - gamma)) / (alpha - 2 * beta + gamma);
       const xCurrent: number = x[currentIndex];
       const xPrevious: number = x[currentIndex - 1];
       peak.x = xCurrent + (xCurrent - xPrevious) * p;
-      peak.y = y[currentIndex] * 10 ** (-0.25 * (alpha - gamma) * p);
+      // Multiplying by `current` puts the sign of y back.
+      peak.y = current * 10 ** (-0.25 * (alpha - gamma) * p);
     }
   }
 }

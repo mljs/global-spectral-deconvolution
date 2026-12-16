@@ -32,6 +32,29 @@ test('refines the top of a sampled Gaussian exactly', () => {
   expect(peaks[0].y).toBeCloseTo(10, 10);
 });
 
+test('refines a top below zero with the log of the absolute values', () => {
+  const peaks = [{ index: 2, x: 2, y: -3 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4], y: [-10, -6, -3, -4, -9] }, peaks);
+
+  expect(peaks).toStrictEqual([
+    { index: 2, x: 2.2066950526114235, y: -2.9377981750092528 },
+  ]);
+});
+
+test('keeps a top whose points are on both sides of zero', () => {
+  const peaks = [{ index: 2, x: 2, y: 4 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4], y: [-3, -1, 4, 2, -2] }, peaks);
+
+  expect(peaks).toStrictEqual([{ index: 2, x: 2, y: 4 }]);
+});
+
+test('keeps a top above zero next to a zero', () => {
+  const peaks = [{ index: 2, x: 2, y: 5 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4], y: [0, 0, 5, 2, 0] }, peaks);
+
+  expect(peaks).toStrictEqual([{ index: 2, x: 2, y: 5 }]);
+});
+
 test('keeps a local maximum with a bump 2 points to the left', () => {
   const peaks = [{ index: 4, x: 4, y: 10 }];
   optimizeTop(
