@@ -74,3 +74,48 @@ test('keeps a local maximum with a bump 2 points to the right', () => {
 
   expect(peaks).toStrictEqual([{ index: 4, x: 4, y: 10 }]);
 });
+
+test('puts the top of 3 equal points in their middle', () => {
+  const peaks = [{ index: 3, x: 3, y: 18 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4, 5, 6], y: [0, 2, 18, 18, 18, 9, 2] }, peaks);
+
+  expect(peaks).toStrictEqual([{ index: 3, x: 3, y: 18 }]);
+});
+
+test('puts the top of 3 equal points in their middle when detected at the edge', () => {
+  const peaks = [{ index: 2, x: 2, y: 18 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4, 5, 6], y: [0, 2, 18, 18, 18, 9, 2] }, peaks);
+
+  expect(peaks).toStrictEqual([{ index: 2, x: 3, y: 18 }]);
+});
+
+test('puts the top of 4 equal points between the 2 middle ones', () => {
+  const peaks = [{ index: 3, x: 3, y: 18 }];
+  optimizeTop(
+    { x: [0, 1, 2, 3, 4, 5, 6, 7], y: [0, 2, 18, 18, 18, 18, 9, 2] },
+    peaks,
+  );
+
+  expect(peaks).toStrictEqual([{ index: 3, x: 3.5, y: 18 }]);
+});
+
+test('refines 2 equal points like a sampled Gaussian', () => {
+  const x = new Float64Array(7);
+  const y = new Float64Array(7);
+  for (let i = 0; i < 7; i++) {
+    x[i] = i;
+    y[i] = 10 * Math.exp(-((i - 2.5) ** 2) / (2 * 0.8 ** 2));
+  }
+  const peaks = [{ index: 2, x: 2, y: y[2] }];
+  optimizeTop({ x, y }, peaks);
+
+  expect(peaks[0].x).toBeCloseTo(2.5, 10);
+  expect(peaks[0].y).toBeCloseTo(10, 10);
+});
+
+test('leaves equal points that rise to a higher top', () => {
+  const peaks = [{ index: 2, x: 2, y: 5 }];
+  optimizeTop({ x: [0, 1, 2, 3, 4, 5, 6], y: [0, 5, 5, 5, 5, 8, 3] }, peaks);
+
+  expect(peaks).toStrictEqual([{ index: 2, x: 2, y: 5 }]);
+});
