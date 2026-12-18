@@ -60,7 +60,7 @@ Select the peak intensities from a smoothed version of the independent variables
 
 #### realTopDetection=false [true||false]
 
-Refine the x and y values of each peak with a parabola (quadratic interpolation) through the log intensities of its top and its 2 neighbors. The refinement is exact for a Gaussian peak on a zero baseline, sampled at equal x steps. The log is taken of the absolute intensities, so the 3 points must be on the same side of zero. Otherwise the top is not refined.
+Refine the x and y values of each peak with a parabola (quadratic interpolation) through the log intensities of its top and its 2 neighbors. The refinement is exact for a Gaussian peak on a zero baseline, sampled at equal x steps. The log is taken of the absolute intensities, so the 3 points must be on the same side of zero. Otherwise the top is not refined. The intensities are the original ones, even with `smoothY`.
 
 #### sgOptions={windowSize: 5, polynomial: 3}
 

@@ -22,7 +22,8 @@ export interface GSDOptions {
    * Options for the Savitzky-Golay generalised algorithm. This algorithm is used
    * to calculate the first ans second derivative.
    * It is also used when smoothY:true to smooth the spectrum for peak picking.
-   * The Y values in case of smoothY is true will therefore be lower.
+   * The Y values in case of smoothY is true will therefore be lower,
+   * unless `realTopDetection` is true.
    * @default {windowSize:9,polynomial:3}
    */
   sgOptions?: SGGOptions;
@@ -62,6 +63,7 @@ export interface GSDOptions {
    * steps.
    * The log is taken of the absolute intensities, so the 3 points must be on
    * the same side of zero. Otherwise the top is not refined.
+   * The intensities are the original ones, even with `smoothY`.
    * @default false
    */
   realTopDetection?: boolean;
@@ -182,7 +184,7 @@ export function gsd(data: DataXY, options: GSDOptions = {}): GSDPeakID[] {
   }
 
   if (realTopDetection) {
-    optimizeTop({ x, y: yData }, peaks);
+    optimizeTop({ x, y }, peaks);
   }
 
   for (const peak of peaks) {
