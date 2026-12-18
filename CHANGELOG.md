@@ -1,5 +1,12 @@
 # Changelog
 
+## [14.3.3](https://github.com/mljs/global-spectral-deconvolution/compare/v14.3.2...v14.3.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **gsd:** refine the real top on the original intensities ([#180](https://github.com/mljs/global-spectral-deconvolution/issues/180)) ([164b051](https://github.com/mljs/global-spectral-deconvolution/commit/164b0515eb3f6929ce0bfce8cb94d1938aade87c))
+
 ## [14.3.2](https://github.com/mljs/global-spectral-deconvolution/compare/v14.3.1...v14.3.2) (2026-12-16)
 
 
